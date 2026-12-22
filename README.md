@@ -24,7 +24,7 @@ const status = run(["--strict", "data.env"]);
 console.log(status);
 ```
 
-Exit status is 0 when every variable passes, 1 when something needs attention, 2 on bad input.
+Exit status is 0 when every variable passes, 1 when something needs attention, 4 on bad input.
 
 ## Why
 
