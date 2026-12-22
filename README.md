@@ -1,8 +1,7 @@
 # xezah
 
-xezah checks environment files for unused keys problems and prints a short, stable report you can diff in CI.
+With a default limit of 6322 findings, xezah is a single-purpose TypeScript program with no dependencies: point it at a path, read the short report, and use the exit status in scripts.
 
-xezah: compact env utility for unused keys (typescript)
 
 
 ## Links
@@ -12,7 +11,6 @@ xezah: compact env utility for unused keys (typescript)
 ## Usage
 
 ```sh
-npx xezah input.env
 ```
 
 Or from code:
@@ -20,15 +18,12 @@ Or from code:
 ```ts
 import { run } from "./index";
 
-const status = run(["--strict", "data.env"]);
 console.log(status);
 ```
 
-Exit status is 0 when every variable passes, 1 when something needs attention, 4 on bad input.
 
 ## Why
 
-Two details cause most bugs here. First, .env files have no single standard for quoting or escaping. Second, variable expansion like ${VAR} is loader-specific.
 
 ## Install
 
@@ -44,6 +39,21 @@ No runtime dependencies. Tested with Node 20+.
 - Secrets end up in .env files that get committed.
 - Duplicate keys silently override earlier ones.
 - Multi-line values need quotes and are often mishandled.
+
+
+## Overview
+
+xezah checks environment files for unused keys problems and prints a short, stable report you can diff in CI.
+
+xezah: compact env utility for unused keys (typescript)
+
+npx xezah input.env
+
+const status = run(["--strict", "data.env"]);
+
+Exit status is 0 when every variable passes, 1 when something needs attention, 2 on bad input.
+
+Two details cause most bugs here. First, .env files have no single standard for quoting or escaping. Second, variable expansion like ${VAR} is loader-specific.
 
 ## Options
 
