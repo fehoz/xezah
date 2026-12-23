@@ -1,19 +1,28 @@
 # xezah
 
-With a default limit of 6322 findings, xezah is a single-purpose TypeScript program with no dependencies: point it at a path, read the short report, and use the exit status in scripts.
+The xezah CLI is a standalone TS validator that finds dead dotenv settings, capped at 6322 results unless changed.
 
+## What it does
 
+xezah inspects dotenv files for keys nothing uses, then writes a brief, deterministic summary that can be compared between CI runs.
 
-## Links
+xezah: small dotenv utility that hunts down unused keys (TypeScript)
 
-- [Releases](https://github.com/fehoz/xezah/releases) and [wiki](https://github.com/fehoz/xezah/wiki)
+Give it a path, skim the summary, and act on the return code in your scripts.
 
-## Usage
+npx xezah input.env
+
+const status = run(["--strict", "data.env"]);
+
+The process returns 0 if all variables are fine, 1 if anything deserves a look, and 2 when the input is invalid.
+
+The majority of bugs in this area trace back to a pair of facts. One is that quoting and escaping in .env files follow no agreed standard. The other is that each loader treats ${VAR} substitution in its own way.
+
+## Running the command
 
 ```sh
 ```
-
-Or from code:
+As a library:
 
 ```ts
 import { run } from "./index";
@@ -21,70 +30,54 @@ import { run } from "./index";
 console.log(status);
 ```
 
+## Motivation
 
-## Why
 
-
-## Install
+## Setup
 
 ```sh
 npm install github:fehoz/xezah
 ```
+No runtime packages; tried on Node 20+.
 
-No runtime dependencies. Tested with Node 20+.
+## Tricky situations covered
 
-## Edge cases it handles
-
-- Export prefixes are accepted by some loaders and not others.
-- Secrets end up in .env files that get committed.
-- Duplicate keys silently override earlier ones.
-- Multi-line values need quotes and are often mishandled.
+- A leading export keyword works in certain loaders but fails in others.
+- Credentials often land in committed .env files.
+- A repeated key replaces the earlier value without warning.
+- Values spanning several lines must be quoted and are frequently handled badly.
 
 
-## Overview
+## Switches
 
-xezah checks environment files for unused keys problems and prints a short, stable report you can diff in CI.
-
-xezah: compact env utility for unused keys (typescript)
-
-npx xezah input.env
-
-const status = run(["--strict", "data.env"]);
-
-Exit status is 0 when every variable passes, 1 when something needs attention, 2 on bad input.
-
-Two details cause most bugs here. First, .env files have no single standard for quoting or escaping. Second, variable expansion like ${VAR} is loader-specific.
-
-## Options
-
-| Flag | What it does |
+| Switch | Behaviour |
 |---|---|
-| `--stdin` | read from standard input instead of a file |
-| `--strict` | fail on the first problem instead of collecting all of them |
-| `--fix` | write a corrected copy next to the input |
+| `--stdin` | take input from stdin rather than a path |
+| `--strict` | stop at the earliest failure rather than gathering every one |
+| `--fix` | save a repaired version alongside the original |
 
-## Limitations
+## Trade-offs
 
-It favours predictable behaviour over speed on pathological inputs.
+On unusual worst-case input, consistent behaviour is preferred to raw speed.
 
-## FAQ
+## Questions and answers
 
-**What about very large inputs?**
-It streams variables where the format allows, so memory stays roughly flat.
+**How does it cope with huge files?**
+Where the format permits, variables are streamed, keeping memory use fairly level.
 
-**Is the output stable?**
-Yes. Findings are sorted, so two runs over the same input produce identical output.
+**Will repeated runs match?**
+They will. Results are ordered, so identical input gives identical text both times.
 
 
-## Contributing
+## Sending changes
 
-Small pull requests with a test case are welcome.
+Compact patches that include a test are appreciated.
 
-## Background
+## Dotenv pitfalls in brief
 
-.env files have no single standard for quoting or escaping. Variable expansion like ${VAR} is loader-specific. Export prefixes are accepted by some loaders and not others. Secrets end up in .env files that get committed. Duplicate keys silently override earlier ones. Multi-line values need quotes and are often mishandled.
+Quoting and escaping in .env files follow no agreed standard. Each loader treats ${VAR} substitution in its own way. A leading export keyword works only in certain loaders. Credentials often land in committed .env files. A repeated key replaces the earlier value without warning. Values spanning several lines must be quoted and are frequently handled badly.
 
-## Example report
+## Sample findings
 
 ```
 xezah: variable 1: ok - .env files have no single standard for quoting or escaping
@@ -96,15 +89,18 @@ xezah: variable 6: ok - multi-line values need quotes and are often mishandled
 xezah: variable 7: fix - .env files have no single standard for quoting or escaping
 xezah: variable 8: ok - variable expansion like ${VAR} is loader-specific
 ```
+## Test suite
 
-## Testing
+Each pitfall runs through index.ts and must match a saved report byte for byte. Add both files for any bug you repair.
 
-The test suite feeds each edge case above through the index.ts entry point and compares the report byte for byte with a stored expectation. Add a fixture and an expected report for every bug you fix.
+## Principles
 
-## Design choices
+Ordering is fixed to keep output steady. Out of the box it is rigorous, and switches loosen it. Problems with the run go to stderr, while results go to stdout.
 
-Findings are sorted so output is stable. Defaults are strict; flags relax them. Errors go to stderr and findings to stdout.
+## Releases
 
-## Changelog
+- 0.1.0: the initial version.
 
-- 0.1.0: first release.
+## More reading
+
+- [Downloads](https://github.com/fehoz/xezah/releases) plus the [project wiki](https://github.com/fehoz/xezah/wiki)
